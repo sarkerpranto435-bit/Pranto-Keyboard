@@ -1,100 +1,118 @@
-
 package com.pranto.keyboard;
 
 import android.inputmethodservice.InputMethodService;
 import android.view.View;
+import android.view.Gravity;
 import android.view.inputmethod.InputConnection;
 import android.widget.Button;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 import android.graphics.Color;
 import android.graphics.Typeface;
-import android.view.Gravity;
-import android.widget.TextView;
+import android.graphics.drawable.GradientDrawable;
 
 public class BanglaKeyboardService extends InputMethodService {
 
-    private final String[][] keys = {
-        {"অ", "আ", "ই", "ঈ", "উ", "ঊ"},
-        {"এ", "ঐ", "ও", "ঔ", "ক", "খ"},
-        {"গ", "ঘ", "চ", "ছ", "জ", "ঝ"},
-        {"ট", "ঠ", "ড", "ঢ", "ত", "থ"},
-        {"দ", "ধ", "ন", "প", "ফ", "ব"},
-        {"ম", "য", "র", "ল", "স", "হ"}
-    };
+    private int dp(int n) {
+        return (int)(n * getResources().getDisplayMetrics().density);
+    }
 
-    private final String[][] banglish = {
-        {"o", "a", "i", "ii", "u", "uu"},
-        {"e", "oi", "o", "ou", "k", "kh"},
-        {"g", "gh", "ch", "chh", "j", "jh"},
-        {"t", "th", "d", "dh", "t", "th"},
-        {"d", "dh", "n", "p", "f", "b"},
-        {"m", "j", "r", "l", "s", "h"}
-    };
+    private void type(String value) {
+        InputConnection ic = getCurrentInputConnection();
+        if (ic != null) ic.commitText(value, 1);
+    }
+
+    private Button makeKey(String label, String output) {
+        Button b = new Button(this);
+        b.setText(label);
+        b.setTextSize(19);
+        b.setTextColor(Color.rgb(30, 40, 60));
+        b.setAllCaps(false);
+        b.setPadding(1, 1, 1, 1);
+        b.setMinHeight(0);
+        b.setMinimumHeight(0);
+
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(Color.WHITE);
+        bg.setCornerRadius(dp(7));
+        bg.setStroke(dp(1), Color.LTGRAY);
+        b.setBackground(bg);
+
+        b.setOnClickListener(v -> type(output));
+        return b;
+    }
+
+    private void addRow(LinearLayout root,
+                        String[] labels, String[] outputs) {
+
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+
+        for (int i = 0; i < labels.length; i++) {
+            Button b = makeKey(labels[i], outputs[i]);
+            LinearLayout.LayoutParams p =
+                new LinearLayout.LayoutParams(0, dp(48), 1);
+            p.setMargins(dp(2), dp(2), dp(2), dp(2));
+            row.addView(b, p);
+        }
+
+        root.addView(row, new LinearLayout.LayoutParams(
+            -1, dp(52)));
+    }
 
     @Override
     public View onCreateInputView() {
+
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(5, 5, 5, 5);
-        root.setBackgroundColor(Color.rgb(225, 232, 245));
+        root.setPadding(dp(4), dp(4), dp(4), dp(4));
+        root.setBackgroundColor(Color.rgb(220, 230, 245));
 
         TextView title = new TextView(this);
-        title.setText("Pranto Keyboard");
+        title.setText("Pranto Keyboard ❤️");
         title.setTextSize(18);
+        title.setTextColor(Color.rgb(20, 50, 120));
         title.setTypeface(null, Typeface.BOLD);
         title.setGravity(Gravity.CENTER);
-        root.addView(title);
 
-        for (int r = 0; r < keys.length; r++) {
-            LinearLayout row = new LinearLayout(this);
+        root.addView(title, new LinearLayout.LayoutParams(
+            -1, dp(35)));
 
-            for (int c = 0; c < keys[r].length; c++) {
-                final String output = banglish[r][c];
+        addRow(root,
+            new String[]{"অ","আ","ই","ঈ","উ","এ","ও"},
+            new String[]{"o","a","i","ii","u","e","o"});
 
-                Button button = new Button(this);
-                button.setText(keys[r][c]);
-                button.setTextSize(18);
-                button.setAllCaps(false);
+        addRow(root,
+            new String[]{"ক","খ","গ","ঘ","চ","ছ","জ"},
+            new String[]{"k","kh","g","gh","ch","chh","j"});
 
-                button.setOnClickListener(v -> {
-                    InputConnection ic = getCurrentInputConnection();
-                    if (ic != null) ic.commitText(output, 1);
-                });
+        addRow(root,
+            new String[]{"ট","ঠ","ড","ঢ","ত","থ","দ"},
+            new String[]{"t","th","d","dh","t","th","d"});
 
-                row.addView(button, new LinearLayout.LayoutParams(
-                    0, 55, 1
-                ));
-            }
+        addRow(root,
+            new String[]{"ধ","ন","প","ফ","ব","ভ","ম"},
+            new String[]{"dh","n","p","ph","b","bh","m"});
 
-            root.addView(row);
-        }
+        addRow(root,
+            new String[]{"য","র","ল","শ","স","হ","য়"},
+            new String[]{"j","r","l","sh","s","h","y"});
 
         LinearLayout bottom = new LinearLayout(this);
 
-        Button space = new Button(this);
-        space.setText("Space");
-        space.setOnClickListener(v -> {
-            InputConnection ic = getCurrentInputConnection();
-            if (ic != null) ic.commitText(" ", 1);
-        });
-
-        Button delete = new Button(this);
-        delete.setText("⌫");
+        Button space = makeKey("SPACE", " ");
+        Button delete = makeKey("⌫", "");
         delete.setOnClickListener(v -> {
             InputConnection ic = getCurrentInputConnection();
             if (ic != null) ic.deleteSurroundingText(1, 0);
         });
 
-        Button enter = new Button(this);
-        enter.setText("Enter");
-        enter.setOnClickListener(v -> {
-            InputConnection ic = getCurrentInputConnection();
-            if (ic != null) ic.commitText("\n", 1);
-        });
+        Button enter = makeKey("ENTER", "\n");
 
-        bottom.addView(space, new LinearLayout.LayoutParams(0, 55, 2));
-        bottom.addView(delete, new LinearLayout.LayoutParams(0, 55, 1));
-        bottom.addView(enter, new LinearLayout.LayoutParams(0, 55, 1));
+        bottom.addView(space, new LinearLayout.LayoutParams(0, dp(48), 2));
+        bottom.addView(delete, new LinearLayout.LayoutParams(0, dp(48), 1));
+        bottom.addView(enter, new LinearLayout.LayoutParams(0, dp(48), 1));
+
         root.addView(bottom);
 
         return root;
