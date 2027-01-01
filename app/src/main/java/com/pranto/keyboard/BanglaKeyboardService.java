@@ -1,4 +1,27 @@
-private String toBanglish(String bangla) {
+public class BanglaKeyboardService extends InputMethodService {private String toBanglish(String bangla) {
+    String result = bangla;
+
+    String[][] words = {
+        {"আমি", "Ami"},
+        {"তুমি", "Tumi"},
+        {"ভালো", "Bhalo"},
+        {"আছি", "Achi"},
+        {"বাংলাদেশ", "Bangladesh"},
+        {"আমার", "Amar"},
+        {"তোমার", "Tomar"},
+        {"কেমন", "Kemon"},
+        {"কি", "Ki"},
+        {"হ্যাঁ", "Hya"},
+        {"না", "Na"},
+        {"ধন্যবাদ", "Dhonnobad"}
+    };
+
+    for (String[] word : words) {
+        result = result.replace(word[0], word[1]);
+    }
+
+    return result;
+}
     Map<Character, String> map = new HashMap<>();
 
     String[] keys = {
