@@ -9,266 +9,279 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.widget.Button;
 import android.widget.LinearLayout;
-import android.widget.FrameLayout;
 import android.widget.TextView;
-import android.view.ViewGroup;
-import java.util.ArrayList;
+import android.widget.FrameLayout;
+import android.content.Context;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 public class BanglaKeyboardService extends InputMethodService {
 
-    private LinearLayout keyboard;
-    private LinearLayout suggestionBar;
+    private LinearLayout root, toolbar;
     private boolean english = false;
     private boolean numbers = false;
+    private boolean emojiMode = false;
     private boolean caps = false;
+
+    private final int BLACK = Color.rgb(20,20,23);
+    private final int KEY = Color.rgb(43,43,48);
+    private final int SPECIAL = Color.rgb(65,65,73);
+    private final int WHITE = Color.WHITE;
+
+    private final Map<String,String> banglish = new LinkedHashMap<>();
 
     private int dp(int n) {
         return (int)(n * getResources()
             .getDisplayMetrics().density + 0.5f);
     }
 
-    private GradientDrawable bg(int color) {
-        GradientDrawable d = new GradientDrawable();
-        d.setColor(color);
-        d.setCornerRadius(dp(6));
-        d.setStroke(dp(1), Color.rgb(48,48,52));
-        return d;
+    private void setupMap() {
+        String[][] pairs = {
+            {"অ","o"},{"আ","a"},{"ই","i"},{"ঈ","ii"},
+            {"উ","u"},{"ঊ","uu"},{"ঋ","ri"},{"এ","e"},
+            {"ঐ","oi"},{"ও","oo"},{"ঔ","ou"},
+            {"ক","k"},{"খ","kh"},{"গ","g"},{"ঘ","gh"},
+            {"ঙ","ng"},{"চ","ch"},{"ছ","chh"},
+            {"জ","j"},{"ঝ","jh"},{"ঞ","ny"},
+            {"ট","t"},{"ঠ","th"},{"ড","d"},{"ঢ","dh"},
+            {"ণ","n"},{"ত","t"},{"থ","th"},{"দ","d"},
+            {"ধ","dh"},{"ন","n"},{"প","p"},{"ফ","ph"},
+            {"ব","b"},{"ভ","bh"},{"ম","m"},{"য","j"},
+            {"র","r"},{"ল","l"},{"শ","sh"},{"ষ","sh"},
+            {"স","s"},{"হ","h"},{"ড়","r"},{"ঢ়","rh"},
+            {"য়","y"},{"ং","ng"},{"ঃ","h"},{"ঁ","n"},
+            {"া","a"},{"ি","i"},{"ী","ii"},{"ু","u"},
+            {"ূ","uu"},{"ে","e"},{"ৈ","oi"},{"ো","o"},
+            {"ৌ","ou"},{"্",""},{"ৃ","ri"}
+        };
+        for (String[] p : pairs) banglish.put(p[0],p[1]);
     }
 
     @Override
     public View onCreateInputView() {
-        keyboard = new LinearLayout(this);
-        keyboard.setOrientation(LinearLayout.VERTICAL);
-        keyboard.setPadding(dp(3),dp(4),dp(3),dp(5));
-        keyboard.setBackgroundColor(Color.BLACK);
-        buildKeyboard();
-        return keyboard;
+        setupMap();
+        root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(3),dp(5),dp(3),dp(5));
+        root.setBackgroundColor(BLACK);
+        build();
+        return root;
     }
 
-    private void buildKeyboard() {
-        keyboard.removeAllViews();
-
-        suggestionBar = new LinearLayout(this);
-        suggestionBar.setGravity(Gravity.CENTER);
-        suggestionBar.setOrientation(LinearLayout.HORIZONTAL);
-        keyboard.addView(suggestionBar,
-            new LinearLayout.LayoutParams(-1,dp(43)));
-
-        showSuggestions();
-
-        if (numbers) {
-            numberLayout();
-        } else if (english) {
-            englishLayout();
-        } else {
-            banglaLayout();
-        }
-
-        bottomBar();
+    private GradientDrawable shape(int color) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(color);
+        d.setCornerRadius(dp(7));
+        return d;
     }
 
-    private void showSuggestions() {
-        String[] words = english
-            ? new String[]{"The","I","You"}
-            : new String[]{"আমি","তুমি","ভালো"};
-
-        for (String word : words) {
-            TextView t = new TextView(this);
-            t.setText(word);
-            t.setTextColor(Color.WHITE);
-            t.setTextSize(17);
-            t.setGravity(Gravity.CENTER);
-            suggestionBar.addView(t,
-                new LinearLayout.LayoutParams(0,-1,1));
-
-            t.setOnClickListener(v -> {
-                InputConnection ic = getCurrentInputConnection();
-                if (ic != null) ic.commitText(word,1);
-            });
-        }
-    }
-
-    private void addRow(String[] labels,
-                        String[] outputs,
-                        String[] small,
-                        String[] smallOutputs) {
-
-        LinearLayout row = new LinearLayout(this);
-        row.setGravity(Gravity.CENTER);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-
-        keyboard.addView(row,
-            new LinearLayout.LayoutParams(-1,dp(64)));
-
-        for (int i=0; i<labels.length; i++) {
-            final String output = outputs[i];
-            final String smallOutput = smallOutputs[i];
-
-            FrameLayout key = new FrameLayout(this);
-            key.setBackground(bg(Color.rgb(27,27,30)));
-
-            LinearLayout.LayoutParams p =
-                new LinearLayout.LayoutParams(0,-1,1);
-            p.setMargins(dp(2),dp(3),dp(2),dp(3));
-            row.addView(key,p);
-
-            TextView main = new TextView(this);
-            main.setText(labels[i]);
-            main.setTextColor(Color.WHITE);
-            main.setTextSize(27);
-            main.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
-            main.setGravity(Gravity.CENTER);
-
-            key.addView(main,new FrameLayout.LayoutParams(
-                -1,-1));
-
-            TextView sub = new TextView(this);
-            sub.setText(small[i]);
-            sub.setTextColor(Color.LTGRAY);
-            sub.setTextSize(11);
-            sub.setGravity(Gravity.TOP|Gravity.END);
-
-            FrameLayout.LayoutParams sp =
-                new FrameLayout.LayoutParams(-1,-1);
-            sp.setMargins(dp(3),dp(2),dp(4),0);
-            key.addView(sub,sp);
-
-            main.setOnClickListener(v -> type(output));
-            sub.setOnClickListener(v -> {
-                if (!smallOutput.isEmpty()) type(smallOutput);
-            });
-        }
-    }
-
-    private void banglaLayout() {
-
-        addRow(
-            new String[]{"ঊ","য়","ড","প","ট","চ","জ","হ","গ","ড়"},
-            new String[]{"u","y","d","p","t","ch","j","h","g","r"},
-            new String[]{"ূ","র","ঢ","ফ","ঠ","ছ","ঝ","ঃ","ঘ","ঢ়"},
-            new String[]{"u","r","dh","ph","th","chh","jh","h","gh","rh"}
-        );
-
-        addRow(
-            new String[]{"এ","উ","ি","ব","ী","া","ক","ত","দ"},
-            new String[]{"e","u","i","b","i","a","k","t","d"},
-            new String[]{"ৈ","ঊ","ী","ভ","ু","অ","খ","থ","ধ"},
-            new String[]{"oi","uu","ii","bh","u","o","kh","th","dh"}
-        );
-
-        addRow(
-            new String[]{"ঔ","ৃ","র","ন","স","ম"},
-            new String[]{"ou","ri","r","n","s","m"},
-            new String[]{"ং","ঃ","ল","ণ","শ","য"},
-            new String[]{"ng","h","l","n","sh","j"}
-        );
-
-        addRow(
-            new String[]{"য়","ল","ড়","ব","হ","ষ","ফ","য়"},
-            new String[]{"y","l","r","b","h","sh","f","y"},
-            new String[]{"ৎ","ং","ঢ়","ভ","ঘ","স","ম","ণ"},
-            new String[]{"t","ng","rh","bh","gh","s","m","n"}
-        );
-    }
-
-    private void englishLayout() {
-        String[] a = caps
-            ? new String[]{"Q","W","E","R","T","Y","U","I","O","P"}
-            : new String[]{"q","w","e","r","t","y","u","i","o","p"};
-
-        String[] b = caps
-            ? new String[]{"A","S","D","F","G","H","J","K","L"}
-            : new String[]{"a","s","d","f","g","h","j","k","l"};
-
-        String[] c = caps
-            ? new String[]{"Z","X","C","V","B","N","M"}
-            : new String[]{"z","x","c","v","b","n","m"};
-
-        addSimpleRow(a);
-        addSimpleRow(b);
-        addSimpleRow(c);
-    }
-
-    private void addSimpleRow(String[] keys) {
-        LinearLayout row = new LinearLayout(this);
-        row.setGravity(Gravity.CENTER);
-        keyboard.addView(row,
-            new LinearLayout.LayoutParams(-1,dp(64)));
-
-        for (String s : keys) {
-            Button btn = makeButton(s,Color.rgb(27,27,30));
-            row.addView(btn,new LinearLayout.LayoutParams(
-                0,-1,1));
-            btn.setOnClickListener(v -> type(s));
-        }
-    }
-
-    private void numberLayout() {
-        addSimpleRow(new String[]{"1","2","3","4","5",
-            "6","7","8","9","0"});
-        addSimpleRow(new String[]{"@","#","$","%","&",
-            "-","+","(",")","/"});
-        addSimpleRow(new String[]{"*","!","?",":",";",
-            "'", "\"","="});
-    }
-
-    private Button makeButton(String text,int color) {
+    private Button button(String label, int color) {
         Button b = new Button(this);
-        b.setText(text);
-        b.setTextColor(Color.WHITE);
+        b.setText(label);
+        b.setTextColor(WHITE);
         b.setTextSize(20);
+        b.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
         b.setPadding(0,0,0,0);
-        b.setBackground(bg(color));
+        b.setMinHeight(0);
+        b.setMinimumHeight(0);
+        b.setBackground(shape(color));
         return b;
     }
 
-    private void type(String value) {
-        InputConnection ic = getCurrentInputConnection();
-        if (ic != null) {
-            ic.commitText(value,1);
+    private void build() {
+        root.removeAllViews();
+        makeToolbar();
+
+        if (emojiMode) {
+            showEmojis();
+        } else if (numbers) {
+            showNumbers();
+        } else if (english) {
+            showEnglish();
+        } else {
+            showBangla();
+        }
+
+        makeBottom();
+    }
+
+    private void makeToolbar() {
+        toolbar = new LinearLayout(this);
+        toolbar.setGravity(Gravity.CENTER);
+        toolbar.setOrientation(LinearLayout.HORIZONTAL);
+
+        String[] tools = {"☷","☺","GIF","🎙","⚙","⋯"};
+
+        for (String item : tools) {
+            Button b = button(item,BLACK);
+            toolbar.addView(b,new LinearLayout.LayoutParams(
+                0,dp(43),1));
+
+            b.setOnClickListener(v -> {
+                if (item.equals("☺")) {
+                    emojiMode = !emojiMode;
+                    numbers = false;
+                    build();
+                } else if (item.equals("GIF")) {
+                    type(" ");
+                } else if (item.equals("🎙")) {
+                    type("");
+                }
+            });
+        }
+
+        root.addView(toolbar);
+    }
+
+    private void showBangla() {
+        addBanglaRow(
+            new String[]{"ক","খ","গ","ঘ","ঙ","চ","ছ","জ","ঝ","ঞ"},
+            new String[]{"ট","ঠ","ড","ঢ","ণ","ত","থ","দ","ধ","ন"},
+            new String[]{"প","ফ","ব","ভ","ম","য","র","ল","শ"},
+            new String[]{"ষ","স","হ","ড়","ঢ়","য়"}
+        );
+
+        addBanglaRow(
+            new String[]{"অ","আ","ই","ঈ","উ","ঊ","এ","ঐ","ও","ঔ"},
+            new String[]{"া","ি","ী","ু","ূ","ে","ৈ","ো","ৌ","্"}
+        );
+    }
+
+    private void addBanglaRow(String[]... rows) {
+        for (String[] keys : rows) {
+            LinearLayout row = new LinearLayout(this);
+            row.setGravity(Gravity.CENTER);
+            for (String key : keys) {
+                Button b = button(key,KEY);
+                LinearLayout.LayoutParams p =
+                    new LinearLayout.LayoutParams(0,dp(52),1);
+                p.setMargins(dp(1),dp(2),dp(1),dp(2));
+                row.addView(b,p);
+                b.setOnClickListener(v -> typeBangla(key));
+            }
+            root.addView(row);
         }
     }
 
-    private void bottomBar() {
-        LinearLayout row = new LinearLayout(this);
-        row.setGravity(Gravity.CENTER);
-        keyboard.addView(row,
-            new LinearLayout.LayoutParams(-1,dp(54)));
-
-        addAction(row,"?123",()->{
-            numbers = !numbers;
-            buildKeyboard();
-        },1);
-
-        addAction(row,"☺",()->type("😊"),1);
-
-        addAction(row,",",()->type(","),1);
-
-        addAction(row,english?"English":"জাতীয়",()->{
-            english = !english;
-            numbers = false;
-            buildKeyboard();
-        },3);
-
-        addAction(row,"⌫",()->{
-            InputConnection ic = getCurrentInputConnection();
-            if(ic != null) ic.deleteSurroundingText(1,0);
-        },1);
-
-        addAction(row,"↵",()->{
-            InputConnection ic = getCurrentInputConnection();
-            if(ic != null) ic.commitText("\n",1);
-        },1);
+    private void typeBangla(String key) {
+        String output = banglish.get(key);
+        if (output == null) output = key;
+        type(output);
     }
 
-    private void addAction(LinearLayout row,
-                           String label,Runnable action,
-                           int weight) {
-        Button b = makeButton(label,Color.rgb(35,35,39));
+    private void showEnglish() {
+        addEnglishRow("qwertyuiop");
+        addEnglishRow("asdfghjkl");
+        addEnglishRow("zxcvbnm");
+    }
+
+    private void addEnglishRow(String letters) {
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER);
+
+        for (char c : letters.toCharArray()) {
+            String s = String.valueOf(c);
+            if (caps) s = s.toUpperCase();
+
+            Button b = button(s,KEY);
+            row.addView(b,new LinearLayout.LayoutParams(
+                0,dp(52),1));
+
+            b.setOnClickListener(v -> type(s));
+        }
+        root.addView(row);
+    }
+
+    private void showNumbers() {
+        addEnglishRow("1234567890");
+        addEnglishRow("@#$%&-+()");
+        addEnglishRow("*!?:;=");
+    }
+
+    private void showEmojis() {
+        String[] emojis = {
+            "😀","😂","🥰","😍","😘","😊","😎",
+            "😭","😡","🥺","❤️","💕","💖","💔",
+            "👍","👎","👏","🙏","🔥","🎉","🌹",
+            "🌸","🌺","💯","🤝","🤗","😴","🤔",
+            "🤣","😇","🥳","😋","🤩","🙄","😢",
+            "😅","😆","😁","😃","😄","😉","😌"
+        };
+
+        LinearLayout row = null;
+        int count = 0;
+
+        for (String emoji : emojis) {
+            if (count % 7 == 0) {
+                row = new LinearLayout(this);
+                row.setGravity(Gravity.CENTER);
+                root.addView(row);
+            }
+
+            Button b = button(emoji,KEY);
+            row.addView(b,new LinearLayout.LayoutParams(
+                0,dp(48),1));
+            b.setOnClickListener(v -> type(emoji));
+            count++;
+        }
+    }
+
+    private void makeBottom() {
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER);
+
+        addBottom(row,"?123",2,()->{
+            numbers = !numbers;
+            emojiMode = false;
+            build();
+        });
+
+        addBottom(row,"☺",1,()->{
+            emojiMode = !emojiMode;
+            numbers = false;
+            build();
+        });
+
+        addBottom(row,",",1,()->type(","));
+
+        addBottom(row,english ? "বাংলা" : "English",3,()->{
+            english = !english;
+            numbers = false;
+            emojiMode = false;
+            build();
+        });
+
+        addBottom(row,"🌐",1,()->{
+            english = !english;
+            build();
+        });
+
+        addBottom(row,"⌫",2,()->{
+            InputConnection ic = getCurrentInputConnection();
+            if (ic != null) ic.deleteSurroundingText(1,0);
+        });
+
+        addBottom(row,"↵",2,()->{
+            InputConnection ic = getCurrentInputConnection();
+            if (ic != null) ic.commitText("\n",1);
+        });
+
+        root.addView(row,new LinearLayout.LayoutParams(
+            -1,dp(48)));
+    }
+
+    private void addBottom(LinearLayout row,String label,
+                           int weight,Runnable action) {
+        Button b = button(label,SPECIAL);
         LinearLayout.LayoutParams p =
             new LinearLayout.LayoutParams(0,-1,weight);
         p.setMargins(dp(2),dp(2),dp(2),dp(2));
         row.addView(b,p);
-        b.setOnClickListener(v->action.run());
+        b.setOnClickListener(v -> action.run());
+    }
+
+    private void type(String value) {
+        InputConnection ic = getCurrentInputConnection();
+        if (ic != null) ic.commitText(value,1);
     }
 }
