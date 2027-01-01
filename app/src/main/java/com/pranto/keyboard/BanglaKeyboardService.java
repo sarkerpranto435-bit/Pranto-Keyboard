@@ -11,156 +11,174 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-import java.util.HashMap;
-import java.util.Map;
-
 public class BanglaKeyboardService extends InputMethodService {
 
     private LinearLayout root;
     private boolean englishMode = false;
+    private boolean shift = false;
+    private String page = "consonants";
 
     private int dp(int n) {
         return (int) (n * getResources()
                 .getDisplayMetrics().density);
     }
 
-    private String convert(String input) {
-        Map<Character, String> map = new HashMap<>();
-
-        String[] keys = {
-            "অ","আ","ই","ঈ","উ","ঊ","ঋ","এ","ঐ","ও","ঔ",
-            "ক","খ","গ","ঘ","ঙ","চ","ছ","জ","ঝ","ঞ",
-            "ট","ঠ","ড","ঢ","ণ","ত","থ","দ","ধ","ন",
-            "প","ফ","ব","ভ","ম","য","র","ল","শ","ষ","স","হ",
-            "ড়","ঢ়","য়",
-            "া","ি","ী","ু","ূ","ৃ","ে","ৈ","ো","ৌ",
-            "ং","ঃ","ঁ"
-        };
-
-        String[] values = {
-            "o","a","i","i","u","u","ri","e","oi","o","ou",
-            "k","kh","g","gh","ng","ch","chh","j","jh","ny",
-            "t","th","d","dh","n","t","th","d","dh","n",
-            "p","ph","b","bh","m","j","r","l","sh","sh","s","h",
-            "r","rh","y",
-            "a","i","i","u","u","ri","e","oi","o","ou",
-            "ng","h","n"
-        };
-
-        for (int i = 0; i < keys.length; i++) {
-            map.put(keys[i].charAt(0), values[i]);
-        }
-
-        StringBuilder result = new StringBuilder();
-
-        for (int i = 0; i < input.length(); i++) {
-            char c = input.charAt(i);
-            result.append(map.containsKey(c)
-                    ? map.get(c) : String.valueOf(c));
-        }
-
-        return result.toString();
-    }
-
     private void type(String value) {
         InputConnection ic = getCurrentInputConnection();
-        if (ic == null) return;
-
-        String output = englishMode ? value : convert(value);
-        ic.commitText(output, 1);
+        if (ic != null) ic.commitText(value, 1);
     }
 
-    private GradientDrawable background(int color) {
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(color);
-        bg.setCornerRadius(dp(9));
-        return bg;
+    private void backspace() {
+        InputConnection ic = getCurrentInputConnection();
+        if (ic != null) ic.deleteSurroundingText(1, 0);
     }
 
-    private Button makeButton(String label, Runnable action) {
-        Button button = new Button(this);
-        button.setText(label);
-        button.setTextSize(17);
-        button.setTextColor(Color.WHITE);
-        button.setTypeface(null, Typeface.BOLD);
-        button.setAllCaps(false);
-        button.setPadding(dp(2), 0, dp(2), 0);
-        button.setBackground(background(0xFF303746));
+    private GradientDrawable bg(int color) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(color);
+        d.setCornerRadius(dp(7));
+        return d;
+    }
+
+    private Button button(String label, Runnable action) {
+        Button b = new Button(this);
+        b.setText(label);
+        b.setTextSize(16);
+        b.setTextColor(Color.WHITE);
+        b.setTypeface(null, Typeface.BOLD);
+        b.setAllCaps(false);
+        b.setPadding(0, 0, 0, 0);
+        b.setMinHeight(0);
+        b.setMinimumHeight(0);
+        b.setBackground(bg(0xFF303746));
 
         LinearLayout.LayoutParams lp =
-            new LinearLayout.LayoutParams(0, dp(48), 1);
-        lp.setMargins(dp(2), dp(3), dp(2), dp(3));
-        button.setLayoutParams(lp);
+                new LinearLayout.LayoutParams(0, dp(39), 1);
+        lp.setMargins(dp(2), dp(2), dp(2), dp(2));
+        b.setLayoutParams(lp);
+        b.setOnClickListener(v -> action.run());
 
-        button.setOnClickListener(v -> action.run());
-        return button;
+        return b;
     }
 
-    private void addRow(String[] keys) {
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER);
+    private void row(String[][] keys) {
+        LinearLayout r = new LinearLayout(this);
+        r.setOrientation(LinearLayout.HORIZONTAL);
+        r.setGravity(Gravity.CENTER);
 
-        for (String key : keys) {
-            Button b = makeButton(key, () -> type(key));
-            row.addView(b);
+        for (String[] key : keys) {
+            r.addView(button(key[0], () -> type(key[1])));
         }
 
-        root.addView(row);
+        root.addView(r);
     }
 
-    @Override
-    public View onCreateInputView() {
-        root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(4), dp(5), dp(4), dp(5));
-        root.setBackgroundColor(0xFF171D29);
+    private void simpleRow(String[] keys) {
+        String[][] data = new String[keys.length][2];
 
-        TextView title = new TextView(this);
-        title.setText("PRANTO KEYBOARD");
-        title.setTextColor(0xFF55D6BE);
-        title.setTextSize(17);
-        title.setGravity(Gravity.CENTER);
-        title.setPadding(0, dp(5), 0, dp(8));
-        root.addView(title);
+        for (int i = 0; i < keys.length; i++) {
+            data[i][0] = keys[i];
+            data[i][1] = keys[i];
+        }
 
-        addRow(new String[]{"অ","আ","ই","ঈ","উ","এ","ও"});
-        addRow(new String[]{"ক","খ","গ","ঘ","চ","জ","ট"});
-        addRow(new String[]{"ত","দ","ন","প","ব","ম","র"});
-        addRow(new String[]{"ল","স","হ","শ","য","ফ","ভ"});
-
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-
-        Button mode = makeButton("বাংলা/EN", () -> {
-            englishMode = !englishMode;
-        });
-        row.addView(mode);
-
-        Button space = makeButton("Space", () -> type(" "));
-        row.addView(space);
-
-        Button emoji = makeButton("😊", () -> type("😊"));
-        row.addView(emoji);
-
-        Button back = makeButton("⌫", () -> {
-            InputConnection ic = getCurrentInputConnection();
-            if (ic != null) {
-                ic.deleteSurroundingText(1, 0);
-            }
-        });
-        row.addView(back);
-
-        Button enter = makeButton("↵", () -> {
-            InputConnection ic = getCurrentInputConnection();
-            if (ic != null) {
-                ic.commitText("\n", 1);
-            }
-        });
-        row.addView(enter);
-
-        root.addView(row);
-
-        return root;
+        row(data);
     }
-}
+
+    private void tabRow() {
+        LinearLayout r = new LinearLayout(this);
+        r.setOrientation(LinearLayout.HORIZONTAL);
+
+        String[] names = {
+                "ব্যঞ্জন", "স্বর", "কার", "123", "😊"
+        };
+
+        String[] pages = {
+                "consonants", "vowels", "signs", "numbers", "emoji"
+        };
+
+        for (int i = 0; i < names.length; i++) {
+            final String p = pages[i];
+            Button b = button(names[i], () -> {
+                page = p;
+                refresh();
+            });
+            b.setTextSize(12);
+            r.addView(b);
+        }
+
+        root.addView(r);
+    }
+
+    private void showConsonants() {
+        row(new String[][]{
+                {"ক","k"},{"খ","kh"},{"গ","g"},{"ঘ","gh"},{"ঙ","ng"}
+        });
+
+        row(new String[][]{
+                {"চ","ch"},{"ছ","chh"},{"জ","j"},{"ঝ","jh"},{"ঞ","ny"}
+        });
+
+        row(new String[][]{
+                {"ট","t"},{"ঠ","th"},{"ড","d"},{"ঢ","dh"},{"ণ","n"}
+        });
+
+        row(new String[][]{
+                {"ত","t"},{"থ","th"},{"দ","d"},{"ধ","dh"},{"ন","n"}
+        });
+
+        row(new String[][]{
+                {"প","p"},{"ফ","ph"},{"ব","b"},{"ভ","bh"},{"ম","m"}
+        });
+
+        row(new String[][]{
+                {"য","j"},{"র","r"},{"ল","l"},{"শ","sh"},{"ষ","sh"}
+        });
+
+        row(new String[][]{
+                {"স","s"},{"হ","h"},{"ড়","r"},{"ঢ়","rh"},{"য়","y"}
+        });
+
+        row(new String[][]{
+                {"ৎ","t"},{"ং","ng"},{"ঃ","h"},{"ঁ","n"},{"্",""}
+        });
+    }
+
+    private void showVowels() {
+        row(new String[][]{
+                {"অ","o"},{"আ","a"},{"ই","i"},{"ঈ","i"},{"উ","u"}
+        });
+
+        row(new String[][]{
+                {"ঊ","u"},{"ঋ","ri"},{"এ","e"},{"ঐ","oi"},{"ও","o"}
+        });
+
+        row(new String[][]{
+                {"ঔ","ou"},{"ৠ","ri"},{"ঌ","li"},{"ৡ","li"}
+        });
+
+        row(new String[][]{
+                {"।","।"},{",",","},{".","."},{"?","?"},{"!","!"}
+        });
+    }
+
+    private void showSigns() {
+        row(new String[][]{
+                {"া","a"},{"ি","i"},{"ী","i"},{"ু","u"},{"ূ","u"}
+        });
+
+        row(new String[][]{
+                {"ৃ","ri"},{"ে","e"},{"ৈ","oi"},{"ো","o"},{"ৌ","ou"}
+        });
+
+        row(new String[][]{
+                {"্",""},{"ং","ng"},{"ঃ","h"},{"ঁ","n"},{"ৗ",""}
+        });
+
+        row(new String[][]{
+                {"।","।"},{",",","},{"?","?"},{"!","!"}
+        });
+    }
+
+    private void showNumbers() {
+        simpleRow(new String[]{
+                "১
